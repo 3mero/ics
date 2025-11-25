@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عرض التقويم - مدير تقويم ICS</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #0F4C75;
+            --secondary-color: #F8B500;
+            --background-color: #FEFEFE;
+            --text-color: #2C3E50;
+            --success-color: #27AE60;
+            --error-color: #E74C3C;
+        }
+        
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #0F4C75 0%, #3282B8 50%, #F8B500 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background: #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .calendar-day {
+            background: white;
+            min-height: 100px;
+            padding: 8px;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        
+        .calendar-day:hover {
+            background: #f3f4f6;
+        }
+        
+        .calendar-day.other-month {
+            background: #f9fafb;
+            color: #9ca3af;
+        }
+        
+        .calendar-day.today {
+            background: #dbeafe;
+            border: 2px solid #3b82f6;
+        }
+        
+        .event-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            position: absolute;
+            top: 4px;
+            right: 4px;
+        }
+        
+        .event-dot.public-holiday { background: #ef4444; }
+        .event-dot.meeting { background: #3b82f6; }
+        .event-dot.appointment { background: #10b981; }
+        .event-dot.reminder { background: #f59e0b; }
+        .event-dot.event { background: #8b5cf6; }
+        
+        .event-item {
+            font-size: 10px;
+            padding: 2px 4px;
+            margin: 1px 0;
+            border-radius: 3px;
+            background: #e5e7eb;
+            color: #374151;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary-color), #3282B8);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(15, 76, 117, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, var(--secondary-color), #FFD700);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(248, 181, 0, 0.3);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+        
+        .text-gradient {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            margin: 4px;
+            border-radius: 20px;
+            background: #e5e7eb;
+            color: #374151;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .filter-chip:hover {
+            background: #d1d5db;
+        }
+        
+        .filter-chip.active {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .search-container {
+            position: relative;
+        }
+        
+        .search-container input {
+            padding-right: 40px;
+        }
+        
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6b7280;
+        }
+        
+        .view-toggle {
+            display: flex;
+            background: #e5e7eb;
+            border-radius: 8px;
+            padding: 4px;
+        }
+        
+        .view-toggle button {
+            flex: 1;
+            padding: 8px 16px;
+            border-radius: 6px;
+            background: transparent;
+            color: #6b7280;
+            transition: all 0.2s ease;
+        }
+        
+        .view-toggle button.active {
+            background: white;
+            color: var(--primary-color);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .event-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .event-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .arabic-text {
+            font-family: 'Cairo', sans-serif;
+            line-height: 1.6;
+        }
+        
+        .arabic-heading {
+            font-family: 'Cairo', sans-serif;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .calendar-day {
+                min-height: 80px;
+                font-size: 12px;
+            }
+            
+            .calendar-grid {
+                gap: 1px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .calendar-day {
+                min-height: 60px;
+                padding: 4px;
+            }
+            
+            .event-item {
+                font-size: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="glass-effect sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="text-2xl font-bold text-gradient arabic-heading">
+                        📅 مدير تقويم ICS
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <a href="index.html" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                        إنشاء
+                    </a>
+                    <a href="view.html" class="text-blue-600 font-medium">
+                        عرض
+                    </a>
+                    <button onclick="exportCalendar()" class="btn-primary text-white px-4 py-2 rounded-lg font-medium">
+                        تصدير
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header Section -->
+    <section class="py-8">
+        <div class="container mx-auto px-4">
+            <div class="glass-effect rounded-2xl p-6 shadow-xl">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-800 arabic-heading mb-2">
+                            عرض التقويم
+                        </h1>
+                        <p class="text-gray-600 arabic-text">
+                            إدارة وعرض جميع الأحداث والعطلات
+                        </p>
+                    </div>
+                    
+                    <!-- View Toggle -->
+                    <div class="view-toggle mt-4 md:mt-0">
+                        <button id="calendarViewBtn" class="active" onclick="switchView('calendar')">
+                            تقويم
+                        </button>
+                        <button id="listViewBtn" onclick="switchView('list')">
+                            قائمة
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters and Search -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <!-- Search -->
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="بحث عن أحداث..." 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent arabic-text">
+                        <svg class="search-icon w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+
+                    <!-- Date Range -->
+                    <div>
+                        <input type="date" id="startDate" onchange="applyFilters()" 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <input type="date" id="endDate" onchange="applyFilters()" 
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <!-- Type Filter -->
+                    <div>
+                        <select id="typeFilter" onchange="applyFilters()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent arabic-text">
+                            <option value="all">جميع الأنواع</option>
+                            <option value="public_holiday">عطلة رسمية</option>
+                            <option value="meeting">اجتماع</option>
+                            <option value="appointment">موعد</option>
+                            <option value="reminder">تذكير</option>
+                            <option value="event">حدث</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Filter Chips -->
+                <div class="mb-6">
+                    <div class="flex flex-wrap items-center">
+                        <span class="text-sm font-medium text-gray-700 ml-4 arabic-text">تصفية سريعة:</span>
+                        <div class="filter-chip active" onclick="setQuickFilter('all')">الكل</div>
+                        <div class="filter-chip" onclick="setQuickFilter('today')">اليوم</div>
+                        <div class="filter-chip" onclick="setQuickFilter('week')">هذا الأسبوع</div>
+                        <div class="filter-chip" onclick="setQuickFilter('month')">هذا الشهر</div>
+                        <div class="filter-chip" onclick="setQuickFilter('upcoming')">القادمة</div>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div id="statistics" class="mb-6"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Calendar View -->
+    <section id="calendarView" class="py-8">
+        <div class="container mx-auto px-4">
+            <div class="glass-effect rounded-2xl p-6 shadow-xl">
+                <!-- Calendar Header -->
+                <div class="flex items-center justify-between mb-6">
+                    <button onclick="changeMonth(-1)" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </button>
+                    
+                    <h2 id="calendarTitle" class="text-2xl font-bold text-gray-800 arabic-heading">
+                        ديسمبر 2025
+                    </h2>
+                    
+                    <button onclick="changeMonth(1)" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Calendar Days Header -->
+                <div class="calendar-grid mb-1">
+                    <div class="calendar-day bg-gray-100 min-h-8 flex items-center justify-center font-semibold text-gray-700">الأحد</div>
+                    <div class="calendar-day bg-gray-100 min-h-8 flex items-center justify-center font-semibold text-gray-700">الإثنين</div>
+                    <div class="calendar-day bg-gray-100 min-h-8 flex items-center justify-center font-semibold text-gray-700">الثلاثاء</div>
+                    <div class="calendar-day bg-gray-100 min-h-8 flex items-center justify-center font-semibold text-gray-700">الأربعاء</div>
+                    <div class="calendar-day bg-gray-100 min-h-8 flex items-center justify-center font-semibold text-gray-700">الخميس</div>
+                    <div class="calendar-day bg-gray-100 min-h-8 flex items-center justify-center font-semibold text-gray-700">الجمعة</div>
+                    <div class="calendar-day bg-gray-100 min-h-8 flex items-center justify-center font-semibold text-gray-700">السبت</div>
+                </div>
+
+                <!-- Calendar Grid -->
+                <div id="calendarGrid" class="calendar-grid">
+                    <!-- Calendar days will be generated here -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- List View -->
+    <section id="listView" class="py-8 hidden">
+        <div class="container mx-auto px-4">
+            <div class="glass-effect rounded-2xl p-6 shadow-xl">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800 arabic-heading">
+                        قائمة الأحداث
+                    </h2>
+                    
+                    <!-- Bulk Actions -->
+                    <div class="flex items-center space-x-3">
+                        <button onclick="selectAllEvents()" class="text-sm text-blue-600 hover:text-blue-800">
+                            تحديد الكل
+                        </button>
+                        <button onclick="exportSelected()" class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm">
+                            تصدير المحدد
+                        </button>
+                        <button onclick="deleteSelected()" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">
+                            حذف المحدد
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Events List -->
+                <div id="eventsList" class="space-y-4">
+                    <!-- Events will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="glass-effect mt-16 py-8">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-gray-600 arabic-text">
+                © 2025 مدير تقويم ICS. جميع الحقوق محفوظة. | نظام إدارة تقاويم احترافي باللغة العربية
+            </p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="main.js"></script>
+    <script>
+        // Calendar view management
+        let currentDate = new Date();
+        let currentView = 'calendar';
+        let selectedEvents = new Set();
+
+        // Initialize view
+        document.addEventListener('DOMContentLoaded', () => {
+            updateCalendarView();
+            updateStatistics();
+            
+            // Animate elements
+            anime({
+                targets: '.glass-effect',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(200),
+                duration: 800,
+                easing: 'easeOutExpo'
+            });
+        });
+
+        // Switch between calendar and list view
+        function switchView(view) {
+            currentView = view;
+            
+            if (view === 'calendar') {
+                document.getElementById('calendarView').classList.remove('hidden');
+                document.getElementById('listView').classList.add('hidden');
+                document.getElementById('calendarViewBtn').classList.add('active');
+                document.getElementById('listViewBtn').classList.remove('active');
+                updateCalendarView();
+            } else {
+                document.getElementById('calendarView').classList.add('hidden');
+                document.getElementById('listView').classList.remove('hidden');
+                document.getElementById('calendarViewBtn').classList.remove('active');
+                document.getElementById('listViewBtn').classList.add('active');
+                updateListView();
+            }
+        }
+
+        // Update calendar view
+        function updateCalendarView() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            // Update title
+            const monthNames = [
+                'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+            ];
+            document.getElementById('calendarTitle').textContent = `${monthNames[month]} ${year}`;
+            
+            // Generate calendar grid
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            const calendarGrid = document.getElementById('calendarGrid');
+            calendarGrid.innerHTML = '';
+            
+            const today = new Date();
+            const events = calendarManager.events;
+            
+            for (let i = 0; i < 42; i++) {
+                const cellDate = new Date(startDate);
+                cellDate.setDate(startDate.getDate() + i);
+                
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day';
+                
+                if (cellDate.getMonth() !== month) {
+                    dayElement.classList.add('other-month');
+                }
+                
+                if (cellDate.toDateString() === today.toDateString()) {
+                    dayElement.classList.add('today');
+                }
+                
+                const dateStr = cellDate.toISOString().split('T')[0];
+                const dayEvents = events.filter(event => 
+                    event.dtstart <= dateStr && event.dtend > dateStr
+                );
+                
+                dayElement.innerHTML = `
+                    <div class="font-semibold">${cellDate.getDate()}</div>
+                    ${dayEvents.slice(0, 3).map(event => `
+                        <div class="event-item ${event.type}" title="${event.summary}">
+                            ${event.summary}
+                        </div>
+                    `).join('')}
+                    ${dayEvents.length > 3 ? `<div class="text-xs text-gray-500">+${dayEvents.length - 3} أكثر</div>` : ''}
+                `;
+                
+                calendarGrid.appendChild(dayElement);
+            }
+        }
+
+        // Update list view
+        function updateListView() {
+            const eventsList = document.getElementById('eventsList');
+            const events = calendarManager.events;
+            
+            eventsList.innerHTML = events.map(event => `
+                <div class="event-card bg-white rounded-lg shadow-md p-4">
+                    <div class="flex items-start space-x-4">
+                        <input type="checkbox" 
+                               ${selectedEvents.has(event.uid) ? 'checked' : ''} 
+                               onchange="toggleEventSelection('${event.uid}')"
+                               class="mt-1">
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-gray-800 arabic-heading">${event.summary}</h3>
+                                <span class="px-2 py-1 text-xs rounded-full ${getTypeColor(event.type)}">${getTypeLabel(event.type)}</span>
+                            </div>
+                            <p class="text-gray-600 text-sm mt-1 arabic-text">${event.description}</p>
+                            <div class="flex items-center mt-2 text-sm text-gray-500">
+                                <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                                ${event.dtstart} - ${event.dtend}
+                                <span class="mr-4 px-2 py-1 bg-green-100 text-green-800 rounded text-xs">${event.status}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="calendarManager.editEvent('${event.uid}')" class="text-blue-600 hover:text-blue-800 p-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
+                            <button onclick="calendarManager.deleteEvent('${event.uid}')" class="text-red-600 hover:text-red-800 p-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Helper functions
+        function getTypeColor(type) {
+            const colors = {
+                'public_holiday': 'bg-red-100 text-red-800',
+                'meeting': 'bg-blue-100 text-blue-800',
+                'appointment': 'bg-green-100 text-green-800',
+                'reminder': 'bg-yellow-100 text-yellow-800',
+                'event': 'bg-purple-100 text-purple-800'
+            };
+            return colors[type] || 'bg-gray-100 text-gray-800';
+        }
+
+        function getTypeLabel(type) {
+            const labels = {
+                'public_holiday': 'عطلة رسمية',
+                'meeting': 'اجتماع',
+                'appointment': 'موعد',
+                'reminder': 'تذكير',
+                'event': 'حدث'
+            };
+            return labels[type] || 'حدث';
+        }
+
+        function changeMonth(direction) {
+            currentDate.setMonth(currentDate.getMonth() + direction);
+            updateCalendarView();
+        }
+
+        function setQuickFilter(filter) {
+            // Remove active class from all chips
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                chip.classList.remove('active');
+            });
+            
+            // Add active class to clicked chip
+            event.target.classList.add('active');
+            
+            const today = new Date();
+            const startDate = document.getElementById('startDate');
+            const endDate = document.getElementById('endDate');
+            
+            switch (filter) {
+                case 'today':
+                    const todayStr = today.toISOString().split('T')[0];
+                    startDate.value = todayStr;
+                    endDate.value = todayStr;
+                    break;
+                case 'week':
+                    const weekStart = new Date(today);
+                    weekStart.setDate(today.getDate() - today.getDay());
+                    const weekEnd = new Date(weekStart);
+                    weekEnd.setDate(weekStart.getDate() + 6);
+                    startDate.value = weekStart.toISOString().split('T')[0];
+                    endDate.value = weekEnd.toISOString().split('T')[0];
+                    break;
+                case 'month':
+                    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+                    const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                    startDate.value = monthStart.toISOString().split('T')[0];
+                    endDate.value = monthEnd.toISOString().split('T')[0];
+                    break;
+                case 'upcoming':
+                    startDate.value = today.toISOString().split('T')[0];
+                    endDate.value = '';
+                    break;
+                default:
+                    startDate.value = '';
+                    endDate.value = '';
+            }
+            
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('searchInput').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const type = document.getElementById('typeFilter').value;
+            
+            const filters = {
+                search: search,
+                dateRange: {
+                    start: startDate,
+                    end: endDate
+                },
+                type: type,
+                status: 'all'
+            };
+            
+            const filtered = calendarManager.filterEvents(filters);
+            
+            if (currentView === 'calendar') {
+                // For calendar view, we need to update the displayed events
+                calendarManager.renderEvents(filtered);
+            } else {
+                // For list view, update the list
+                renderFilteredEvents(filtered);
+            }
+        }
+
+        function renderFilteredEvents(events) {
+            const eventsList = document.getElementById('eventsList');
+            
+            if (events.length === 0) {
+                eventsList.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="text-gray-400 text-6xl mb-4">📅</div>
+                        <h3 class="text-xl font-semibold text-gray-600 arabic-heading">لا توجد أحداث</h3>
+                        <p class="text-gray-500 arabic-text">لم يتم العثور على أحداث تطابق عوامل التصفية المحددة.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            eventsList.innerHTML = events.map(event => `
+                <div class="event-card bg-white rounded-lg shadow-md p-4">
+                    <div class="flex items-start space-x-4">
+                        <input type="checkbox" 
+                               ${selectedEvents.has(event.uid) ? 'checked' : ''} 
+                               onchange="toggleEventSelection('${event.uid}')"
+                               class="mt-1">
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-gray-800 arabic-heading">${event.summary}</h3>
+                                <span class="px-2 py-1 text-xs rounded-full ${getTypeColor(event.type)}">${getTypeLabel(event.type)}</span>
+                            </div>
+                            <p class="text-gray-600 text-sm mt-1 arabic-text">${event.description}</p>
+                            <div class="flex items-center mt-2 text-sm text-gray-500">
+                                <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                                ${event.dtstart} - ${event.dtend}
+                                <span class="mr-4 px-2 py-1 bg-green-100 text-green-800 rounded text-xs">${event.status}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="calendarManager.editEvent('${event.uid}')" class="text-blue-600 hover:text-blue-800 p-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
+                            <button onclick="calendarManager.deleteEvent('${event.uid}')" class="text-red-600 hover:text-red-800 p-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleEventSelection(uid) {
+            if (selectedEvents.has(uid)) {
+                selectedEvents.delete(uid);
+            } else {
+                selectedEvents.add(uid);
+            }
+        }
+
+        function selectAllEvents() {
+            const events = calendarManager.events;
+            if (selectedEvents.size === events.length) {
+                selectedEvents.clear();
+            } else {
+                events.forEach(event => selectedEvents.add(event.uid));
+            }
+            updateListView();
+        }
+
+        function exportSelected() {
+            if (selectedEvents.size === 0) {
+                calendarManager.showNotification('الرجاء تحديد أحداث للتصدير', 'warning');
+                return;
+            }
+            
+            const selectedEventsData = calendarManager.events.filter(event => selectedEvents.has(event.uid));
+            calendarManager.exportICS('selected-events.ics', selectedEventsData);
+        }
+
+        function deleteSelected() {
+            if (selectedEvents.size === 0) {
+                calendarManager.showNotification('الرجاء تحديد أحداث للحذف', 'warning');
+                return;
+            }
+            
+            if (confirm(`هل أنت متأكد من حذف ${selectedEvents.size} حدث؟`)) {
+                selectedEvents.forEach(uid => {
+                    calendarManager.deleteEvent(uid);
+                });
+                selectedEvents.clear();
+                updateListView();
+            }
+        }
+
+        function updateStatistics() {
+            const stats = calendarManager.getStatistics();
+            const statsContainer = document.getElementById('statistics');
+            
+            statsContainer.innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-lg shadow text-center">
+                        <div class="text-2xl font-bold text-blue-600">${stats.total}</div>
+                        <div class="text-gray-600 text-sm">إجمالي الأحداث</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow text-center">
+                        <div class="text-2xl font-bold text-green-600">${stats.confirmed}</div>
+                        <div class="text-gray-600 text-sm">مؤكدة</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow text-center">
+                        <div class="text-2xl font-bold text-yellow-600">${stats.publicHolidays}</div>
+                        <div class="text-gray-600 text-sm">عطلات رسمية</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow text-center">
+                        <div class="text-2xl font-bold text-purple-600">${stats.upcoming}</div>
+                        <div class="text-gray-600 text-sm">قادمة</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Export calendar function
+        function exportCalendar() {
+            calendarManager.exportICS();
+        }
+
+        // Import calendar function
+        function importCalendar() {
+            document.getElementById('fileInput').click();
+        }
+    </script>
+</body>
+</html>

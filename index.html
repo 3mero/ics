@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدير تقويم ICS - إنشاء وتصدير ملفات التقويم</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Anime.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #0F4C75;
+            --secondary-color: #F8B500;
+            --background-color: #FEFEFE;
+            --text-color: #2C3E50;
+            --success-color: #27AE60;
+            --error-color: #E74C3C;
+        }
+        
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #0F4C75 0%, #3282B8 50%, #F8B500 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hero-bg {
+            background-image: url('resources/hero-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        
+        .pattern-overlay {
+            background-image: url('resources/pattern-bg.jpg');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.1;
+        }
+        
+        .form-element {
+            transition: all 0.3s ease;
+        }
+        
+        .form-element:focus-within {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(15, 76, 117, 0.15);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, var(--primary-color), #3282B8);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(15, 76, 117, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, var(--secondary-color), #FFD700);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(248, 181, 0, 0.3);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+        
+        .text-gradient {
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .animate-pulse-slow {
+            animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        /* Arabic Typography Enhancements */
+        .arabic-text {
+            font-family: 'Cairo', sans-serif;
+            line-height: 1.6;
+        }
+        
+        .arabic-heading {
+            font-family: 'Cairo', sans-serif;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-color);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0a3a5c;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .hero-content {
+                padding: 2rem 1rem;
+            }
+        }
+        
+        /* Loading Animation */
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="glass-effect sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="text-2xl font-bold text-gradient arabic-heading">
+                        📅 مدير تقويم ICS
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <a href="index.html" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                        إنشاء
+                    </a>
+                    <a href="view.html" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">
+                        عرض
+                    </a>
+                    <button onclick="exportCalendar()" class="btn-primary text-white px-4 py-2 rounded-lg font-medium">
+                        تصدير
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-bg relative py-16">
+        <div class="pattern-overlay absolute inset-0"></div>
+        <div class="container mx-auto px-4 relative z-10">
+            <div class="text-center hero-content">
+                <h1 class="text-5xl md:text-6xl font-bold text-white arabic-heading mb-6 animate-float">
+                    إدارة التقويمات الاحترافية
+                </h1>
+                <p class="text-xl text-white mb-8 max-w-3xl mx-auto arabic-text">
+                    أنشئ، عدّل، وصدّر ملفات تقويم ICS بسهولة واحترافية. نظام متكامل لإدارة الأحداث والعطلات باللغة العربية.
+                </p>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="scrollToForm()" class="btn-primary text-white px-8 py-3 rounded-lg font-medium text-lg">
+                        إنشاء تقويم جديد
+                    </button>
+                    <button onclick="importCalendar()" class="btn-secondary text-gray-800 px-8 py-3 rounded-lg font-medium text-lg">
+                        استيراد ملف ICS
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="main-grid grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- Event Creation Form -->
+            <div class="glass-effect rounded-2xl p-6 shadow-xl card-hover">
+                <h2 class="text-2xl font-bold text-gray-800 arabic-heading mb-6 flex items-center">
+                    <span class="ml-3">📝</span> إنشاء حدث جديد
+                </h2>
+                
+                <form id="eventForm" class="space-y-6">
+                    <!-- Event Title -->
+                    <div class="form-element">
+                        <label class="block text-sm font-medium text-gray-700 mb-2 arabic-text">
+                            عنوان الحدث <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" name="summary" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent arabic-text"
+                               placeholder="مثال: عطلة عيد الفطر">
+                    </div>
+
+                    <!-- Event Type -->
+                    <div class="form-element">
+                        <label class="block text-sm font-medium text-gray-700 mb-2 arabic-text">
+                            نوع الحدث
+                        </label>
+                        <select name="type" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent arabic-text">
+                            <option value="event">حدث عادي</option>
+                            <option value="public_holiday">عطلة رسمية</option>
+                            <option value="meeting">اجتماع</option>
+                            <option value="appointment">موعد</option>
+                            <option value="reminder">تذكير</option>
+                        </select>
+                    </div>
+
+                    <!-- Date Range -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-element">
+                            <label class="block text-sm font-medium text-gray-700 mb-2 arabic-text">
+                                تاريخ البدء <span class="text-red-500">*</span>
+                            </label>
+                            <input type="date" name="dtstart" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        <div class="form-element">
+                            <label class="block text-sm font-medium text-gray-700 mb-2 arabic-text">
+                                تاريخ الانتهاء <span class="text-red-500">*</span>
+                            </label>
+                            <input type="date" name="dtend" required 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="form-element">
+                        <label class="block text-sm font-medium text-gray-700 mb-2 arabic-text">
+                            الوصف
+                        </label>
+                        <textarea name="description" rows="3" 
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent arabic-text"
+                                  placeholder="وصف مفصل للحدث..."></textarea>
+                    </div>
+
+                    <!-- Status and Transparency -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="form-element">
+                            <label class="block text-sm font-medium text-gray-700 mb-2 arabic-text">
+                                الحالة
+                            </label>
+                            <select name="status" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent arabic-text">
+                                <option value="CONFIRMED">مؤكد</option>
+                                <option value="TENTATIVE">مبدئي</option>
+                                <option value="CANCELLED">ملغي</option>
+                            </select>
+                        </div>
+                        <div class="form-element">
+                            <label class="block text-sm font-medium text-gray-700 mb-2 arabic-text">
+                                الشفافية
+                            </label>
+                            <select name="transp" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent arabic-text">
+                                <option value="TRANSPARENT">شفاف</option>
+                                <option value="OPAQUE">معتم</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="w-full btn-primary text-white py-3 rounded-lg font-medium text-lg arabic-text">
+                        إضافة الحدث
+                    </button>
+                </form>
+
+                <!-- Quick Actions -->
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-800 arabic-heading mb-4">إجراءات سريعة</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="document.getElementById('fileInput').click()" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg font-medium transition-colors">
+                            استيراد ICS
+                        </button>
+                        <button onclick="exportCalendar()" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg font-medium transition-colors">
+                            تصدير الكل
+                        </button>
+                    </div>
+                    <input type="file" id="fileInput" accept=".ics" class="hidden">
+                </div>
+            </div>
+
+            <!-- ICS Preview -->
+            <div class="glass-effect rounded-2xl p-6 shadow-xl card-hover">
+                <h2 class="text-2xl font-bold text-gray-800 arabic-heading mb-6 flex items-center">
+                    <span class="ml-3">📋</span> معاينة ICS
+                </h2>
+                
+                <div class="bg-gray-900 rounded-lg p-4 h-96 overflow-auto">
+                    <pre id="icsPreview" class="text-green-400 text-sm font-mono whitespace-pre-wrap arabic-text"></pre>
+                </div>
+
+                <!-- Statistics -->
+                <div id="statistics" class="mt-6"></div>
+
+                <!-- Action Buttons -->
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <button onclick="copyToClipboard()" class="bg-purple-500 hover:bg-purple-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                        نسخ الكود
+                    </button>
+                    <button onclick="downloadICS()" class="bg-indigo-500 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                        تحميل الملف
+                    </button>
+                    <button onclick="clearAllEvents()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                        مسح الكل
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Events -->
+        <div class="mt-12">
+            <div class="glass-effect rounded-2xl p-6 shadow-xl">
+                <h2 class="text-2xl font-bold text-gray-800 arabic-heading mb-6 flex items-center">
+                    <span class="ml-3">📅</span> الأحداث الحديثة
+                </h2>
+                
+                <div id="eventsContainer" class="space-y-4">
+                    <!-- Events will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass-effect mt-16 py-8">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-gray-600 arabic-text">
+                © 2025 مدير تقويم ICS. جميع الحقوق محفوظة. | نظام إدارة تقاويم احترافي باللغة العربية
+            </p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="main.js"></script>
+    <script>
+        // Additional utility functions
+        function scrollToForm() {
+            document.querySelector('form').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function copyToClipboard() {
+            const preview = document.getElementById('icsPreview');
+            navigator.clipboard.writeText(preview.textContent).then(() => {
+                calendarManager.showNotification('تم نسخ الكود إلى الحافظة', 'success');
+            });
+        }
+
+        function downloadICS() {
+            calendarManager.exportICS('calendar-export.ics');
+        }
+
+        // Initialize animations on load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Animate hero elements
+            anime({
+                targets: '.animate-float',
+                translateY: [-20, 0],
+                opacity: [0, 1],
+                duration: 1000,
+                easing: 'easeOutExpo'
+            });
+
+            // Animate cards
+            anime({
+                targets: '.card-hover',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(200),
+                duration: 800,
+                easing: 'easeOutExpo'
+            });
+        });
+
+        // Add scroll effects
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const parallax = document.querySelector('.hero-bg');
+            if (parallax) {
+                parallax.style.transform = `translateY(${scrolled * 0.5}px)`;
+            }
+        });
+    </script>
+</body>
+</html>
